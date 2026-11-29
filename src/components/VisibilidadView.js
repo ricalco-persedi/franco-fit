@@ -13,10 +13,9 @@ export function renderVisibilidadView(student = {}) {
     const totalWeeks = student.totalWeeks || student.mesociclo?.numeroSemanas || 4;
     const routine = student.routine || {};
     const visibility = student.visibilitySettings || {};
-    const diasAsignados = student.microciclo?.diasAsignados || ['Lunes', 'Miércoles', 'Viernes'];
 
     // ==========================================
-    // 🔍 1. CÁLCULO DE LA VISTA PREVIA DEL ALUMNO
+    // 🔍 1. CÁLCULO DE LA VISTA PREVIA DEL ALUMNO (POR SEMANA)
     // ==========================================
     const visAntropo = visibility.antropometria !== false;
     const visLesiones = visibility.lesiones !== false;
@@ -36,11 +35,17 @@ export function renderVisibilidadView(student = {}) {
 
     for (let w = 1; w <= totalWeeks; w++) {
         const isWeekVisible = visibility[`semana_${w}`] !== false;
+
+        // 🟢 Recuperación aislada por semana de días asignados
+        const wMicro = (student.microcicloByWeek && student.microcicloByWeek[w]) || {};
+        const weekDays = (Array.isArray(wMicro.diasAsignados) && wMicro.diasAsignados.length > 0)
+            ? wMicro.diasAsignados
+            : (student.microciclo?.diasAsignados || ['Lunes', 'Miércoles', 'Viernes']);
+
         if (isWeekVisible) {
             visibleWeeksCount++;
             const daysVisibleInWeek = [];
-
-            diasAsignados.forEach((diaNombre, idx) => {
+            weekDays.forEach((diaNombre, idx) => {
                 const d = idx + 1;
                 const isDayVisible = visibility[`semana_${w}_dia_${d}`] !== false;
                 if (isDayVisible) {
@@ -51,7 +56,6 @@ export function renderVisibilidadView(student = {}) {
                     daysVisibleInWeek.push(`${diaNombre} (${visibleExInDay.length} ej.)`);
                 }
             });
-
             visibleWeeksDetails.push({
                 week: w,
                 daysText: daysVisibleInWeek.length > 0 ? daysVisibleInWeek.join(', ') : 'Sin días visibles'
@@ -60,20 +64,25 @@ export function renderVisibilidadView(student = {}) {
     }
 
     // ==========================================
-    // 📊 2. RENDERIZADO DE LA MATRIZ DE PUBLICACIÓN
+    // 📊 2. RENDERIZADO DE LA MATRIZ DE PUBLICACIÓN (POR SEMANA)
     // ==========================================
     let matrixHTML = '';
     for (let w = 1; w <= totalWeeks; w++) {
         let daysHTML = '';
         const isWeekVisible = visibility[`semana_${w}`] !== false;
 
-        diasAsignados.forEach((diaNombre, idx) => {
+        // 🟢 Recuperación aislada por semana para la matriz de publicación
+        const wMicro = (student.microcicloByWeek && student.microcicloByWeek[w]) || {};
+        const weekDays = (Array.isArray(wMicro.diasAsignados) && wMicro.diasAsignados.length > 0)
+            ? wMicro.diasAsignados
+            : (student.microciclo?.diasAsignados || ['Lunes', 'Miércoles', 'Viernes']);
+
+        weekDays.forEach((diaNombre, idx) => {
             const d = idx + 1;
             const exercises = (routine[w] && routine[w][d]) || [];
             const hasEx = exercises.length > 0;
             const isDayVisible = visibility[`semana_${w}_dia_${d}`] !== false;
             const visExCount = exercises.filter(ex => ex.visible !== false).length;
-
             daysHTML += `
             <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
@@ -85,9 +94,7 @@ export function renderVisibilidadView(student = {}) {
                         </span>
                     </div>
                 </div>
-
-                <button onclick="window.toggleDayVisibilityDirect(${w}, ${d})" 
-                    class="px-2.5 py-1 rounded-lg text-[10px] font-black transition flex items-center gap-1 shrink-0 ${isDayVisible ? 'bg-amber-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+                <button onclick="window.toggleDayVisibilityDirect(${w}, ${d})" class="px-2.5 py-1 rounded-lg text-[10px] font-black transition flex items-center gap-1 shrink-0 ${isDayVisible ? 'bg-amber-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
                     ${isDayVisible ? '👁️ Publicado' : '🔒 Oculto'}
                 </button>
             </div>`;
@@ -100,13 +107,10 @@ export function renderVisibilidadView(student = {}) {
                     <i data-feather="calendar" class="w-4 h-4 text-sky-400"></i>
                     <strong class="text-xs text-sky-300 font-black uppercase">Semana ${w}</strong>
                 </div>
-
-                <button onclick="window.toggleWeekVisibilityDirect(${w})" 
-                    class="px-2.5 py-1 rounded-lg text-[10px] font-black transition flex items-center gap-1 ${isWeekVisible ? 'bg-sky-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+                <button onclick="window.toggleWeekVisibilityDirect(${w})" class="px-2.5 py-1 rounded-lg text-[10px] font-black transition flex items-center gap-1 ${isWeekVisible ? 'bg-sky-500 text-slate-950 shadow' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
                     ${isWeekVisible ? '👁️ Toda la Semana Visible' : '🔒 Semana Oculta'}
                 </button>
             </div>
-
             <div class="grid grid-cols-1 gap-2">
                 ${daysHTML}
             </div>
@@ -136,7 +140,6 @@ export function renderVisibilidadView(student = {}) {
                     Resumen en Tiempo Real
                 </span>
             </div>
-
             <div class="grid grid-cols-3 gap-2 text-center">
                 <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
                     <span class="text-[9px] font-bold text-slate-400 uppercase block">Semanas Visibles</span>
@@ -194,10 +197,10 @@ export function renderVisibilidadView(student = {}) {
                     📅 Cronograma de Rutinas Habilitadas para el Alumno:
                 </strong>
                 ${visibleWeeksDetails.length > 0 ? visibleWeeksDetails.map(w => `
-                    <div class="flex items-start gap-2 py-0.5">
-                        <strong class="text-sky-300 shrink-0 font-bold">Semana ${w.week}:</strong>
-                        <span class="text-slate-300 leading-snug">${w.daysText}</span>
-                    </div>
+                <div class="flex items-start gap-2 py-0.5">
+                    <strong class="text-sky-300 shrink-0 font-bold">Semana ${w.week}:</strong>
+                    <span class="text-slate-300 leading-snug">${w.daysText}</span>
+                </div>
                 `).join('') : `<p class="text-slate-500 italic">No hay semanas publicadas actualmente. El alumno verá la pantalla vacía.</p>`}
             </div>
         </section>
@@ -212,16 +215,13 @@ export function renderVisibilidadView(student = {}) {
                     Acceso Seguro
                 </span>
             </div>
-
             <p class="text-[11px] text-slate-300 leading-relaxed">
                 Copia el Enlace Mágico individual para enviárselo al alumno por mensaje o descarga la planificación unificada en formato PDF.
             </p>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <button onclick="window.sendStudentAccess('copy')" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-black py-2.5 px-3 rounded-xl border border-sky-400 shadow-md transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
                     <i data-feather="copy" class="w-4 h-4"></i> Copiar Token / Enlace
                 </button>
-
                 <button onclick="window.exportFullPDF()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black py-2.5 px-3 rounded-xl border border-amber-300 shadow-md transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
                     <i data-feather="file-text" class="w-4 h-4"></i> PDF Completo
                 </button>
