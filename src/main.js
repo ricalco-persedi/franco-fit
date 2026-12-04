@@ -1785,3 +1785,94 @@ if (typeof document !== 'undefined') {
         }
     });
 }
+
+// 🟢 BUFFER GLOBAL DE PORTAPAPELES EN MEMORIA RAM
+window.dayClipboardBuffer = null;
+
+// 🟢 FUNCIÓN 1: COPIAR TODOS LOS EJERCICIOS DEL DÍA ACTUAL
+window.copyDayExercises = function() {
+    if (!currentStudentId) return;
+    const student = studentsDatabase.find(s => String(s.id) === String(currentStudentId));
+    if (!student) return;
+
+    const prepWeek = student.mesociclo?.semanaEnPreparacion || 1;
+    const microByW = (student.microcicloByWeek && student.microcicloByWeek[prepWeek]) || {};
+    const prepDay = microByW.diaEnPreparacion || student.microciclo?.diaEnPreparacion || 1;
+
+    const routine = student.routine || {};
+    const weekRoutine = routine[prepWeek] || {};
+    const dayExercises = weekRoutine[prepDay] || [];
+
+    if (dayExercises.length === 0) {
+        showToast("No hay ejercicios en este día para copiar.");
+        return;
+    }
+
+    // Copia profunda completa de los ejercicios
+    const clonedExercises = dayExercises.map(ex => ({ ...ex }));
+    const studentName = `${student.firstname || ''} ${student.lastname || ''}`.trim() || 'Alumno';
+
+    window.dayClipboardBuffer = {
+        sourceStudentId: student.id,
+        sourceStudentName: studentName,
+        sourceWeek: prepWeek,
+        sourceDay: prepDay,
+        exercises: clonedExercises
+    };
+
+    showToast(`📋 Copiado Día ${prepDay} (${dayExercises.length} ejer.) de ${studentName}`);
+    renderApp();
+};
+
+// 🟢 FUNCIÓN 2: PEGAR LOS EJERCICIOS EN EL DÍA Y ALUMNO DESTINO (100% SUPABASE)
+window.pasteDayExercises = async function() {
+    if (!currentStudentId) return;
+    const clipboard = window.dayClipboardBuffer;
+    if (!clipboard || !Array.isArray(clipboard.exercises) || clipboard.exercises.length === 0) {
+        showToast("El portapapeles está vacío.");
+        return;
+    }
+
+    // Traer últimos datos de Supabase para evitar sobreescrituras
+    studentsDatabase = await fetchStudentsFromSupabase();
+    const student = studentsDatabase.find(s => String(s.id) === String(currentStudentId));
+    if (!student) return;
+
+    const prepWeek = student.mesociclo?.semanaEnPreparacion || 1;
+    const microByW = (student.microcicloByWeek && student.microcicloByWeek[prepWeek]) || {};
+    const prepDay = microByW.diaEnPreparacion || student.microciclo?.diaEnPreparacion || 1;
+
+    if (!student.routine) student.routine = {};
+    if (!student.routine[prepWeek]) student.routine[prepWeek] = {};
+    if (!student.routine[prepWeek][prepDay]) student.routine[prepWeek][prepDay] = [];
+
+    const currentExercises = student.routine[prepWeek][prepDay];
+    const startNum = currentExercises.length > 0
+        ? Math.max(...currentExercises.map(e => Number(e.exerciseNumber || 0))) + 1
+        : 1;
+
+    // Duplicar ejercicios asignando nuevos IDs únicos e independientes
+    const pastedExercises = clipboard.exercises.map((ex, idx) => ({
+        ...ex,
+        id: 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 10000) + '_' + idx,
+        exerciseNumber: startNum + idx
+    }));
+
+    student.routine[prepWeek][prepDay] = [...currentExercises, ...pastedExercises];
+
+    showToast(`Guardando rutina pegada para ${student.firstname}...`);
+
+    // Sincronización directa inmediata en Supabase
+    await saveStudentDifferential(student);
+    studentsDatabase = await fetchStudentsFromSupabase();
+
+    showToast(`¡📥 ${pastedExercises.length} ejercicios pegados con éxito en Sem ${prepWeek}, Día ${prepDay}!`);
+    renderApp();
+};
+
+// 🟢 FUNCIÓN 3: LIMPIAR EL PORTAPAPELES
+window.clearDayClipboard = function() {
+    window.dayClipboardBuffer = null;
+    showToast("Portapapeles limpiado.");
+    renderApp();
+};

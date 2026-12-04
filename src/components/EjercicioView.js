@@ -2,7 +2,7 @@ import { parseMediaInfo } from './ExerciseCard.js';
 
 /**
  * Componente: EjercicioView.js
- * Modal 'Todo en Uno' + Ajuste Rápido en Tarjeta + Lista Desplegable Flotante Mobile-First de Ejercicios
+ * Modal 'Todo en Uno' + Ajuste Rápido en Tarjeta + Lista Desplegable RPE/RIR + Botón Copiar/Pegar Día
  */
 export function renderEjercicioView(student = {}) {
     if (!student || !student.id) {
@@ -47,6 +47,10 @@ export function renderEjercicioView(student = {}) {
         'RIR 0 (Fallo)'
     ];
 
+    // Datos del Portapapeles Global
+    const clipboard = window.dayClipboardBuffer || null;
+    const hasCopiedData = clipboard && Array.isArray(clipboard.exercises) && clipboard.exercises.length > 0;
+
     let exercisesListHTML = '';
 
     if (sortedExercises.length === 0) {
@@ -56,9 +60,15 @@ export function renderEjercicioView(student = {}) {
             <p class="text-xs font-semibold text-slate-300">
                 No hay ejercicios asignados aún para la <strong class="text-sky-300">Semana ${prepWeek}</strong> - <strong class="text-amber-300">Día ${prepDay} (${diaNombre})</strong>.
             </p>
-            <button onclick="window.openAddExerciseModal(${nextExerciseNum})" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-4 py-2.5 rounded-xl shadow transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-feather="plus-circle" class="w-4 h-4"></i> + Cargar Ejercicio 1
-            </button>
+            <div class="flex flex-wrap justify-center gap-2 pt-2">
+                <button onclick="window.openAddExerciseModal(${nextExerciseNum})" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-4 py-2.5 rounded-xl shadow transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer">
+                    <i data-feather="plus-circle" class="w-4 h-4"></i> + Cargar Ejercicio 1
+                </button>
+                ${hasCopiedData ? `
+                <button onclick="window.pasteDayExercises()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black px-4 py-2.5 rounded-xl shadow transition active:scale-95 inline-flex items-center gap-1.5 cursor-pointer">
+                    <i data-feather="clipboard" class="w-4 h-4"></i> 📥 Pegar Día (${clipboard.exercises.length} ejer. de ${clipboard.sourceStudentName})
+                </button>` : ''}
+            </div>
         </div>`;
     } else {
         exercisesListHTML = sortedExercises.map((ex, idx) => {
@@ -69,7 +79,6 @@ export function renderEjercicioView(student = {}) {
             const isVisible = ex.visible !== false;
             const media = parseMediaInfo(ex.mediaUrl);
 
-            // Valores de variables con respaldo por defecto
             const seriesVal = ex.series || 4;
             const tipoSerieVal = ex.tipoSerie || 'Normal';
             const setRestVal = ex.setRest || '90s';
@@ -190,17 +199,40 @@ export function renderEjercicioView(student = {}) {
 
     return `
     <div class="space-y-4">
-        <!-- CABECERA DE MÓDULO A ANCHO COMPLETO -->
-        <div class="bg-slate-900/90 rounded-2xl p-4 border border-amber-500/30 shadow-xl">
-            <div class="flex items-center gap-2">
-                <i data-feather="film" class="w-5 h-5 text-amber-400 shrink-0"></i>
-                <div class="min-w-0">
-                    <h2 class="text-xs font-black text-amber-400 uppercase tracking-wider truncate">Diseño de Ejercicios y Prescripción</h2>
-                    <span class="text-[10px] text-slate-300 font-bold block truncate">
-                        📍 Editando: <span class="text-sky-300">Semana ${prepWeek}</span> • <span class="text-amber-300">Día ${prepDay} (${diaNombre})</span>
-                    </span>
+        <!-- CABECERA DE MÓDULO CON BOTONES COPIAR Y PEGAR -->
+        <div class="bg-slate-900/90 rounded-2xl p-4 border border-amber-500/30 shadow-xl space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-feather="film" class="w-5 h-5 text-amber-400 shrink-0"></i>
+                    <div class="min-w-0">
+                        <h2 class="text-xs font-black text-amber-400 uppercase tracking-wider truncate">Diseño de Ejercicios y Prescripción</h2>
+                        <span class="text-[10px] text-slate-300 font-bold block truncate">
+                            📍 Editando: <span class="text-sky-300">Semana ${prepWeek}</span> • <span class="text-amber-300">Día ${prepDay} (${diaNombre})</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- BOTONES DE ACCIÓN GLOBAL DE DÍA (COPIAR / PEGAR) -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    ${sortedExercises.length > 0 ? `
+                    <button onclick="window.copyDayExercises()" title="Copiar todos los ejercicios de este día" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/40 text-xs font-bold px-3 py-1.5 rounded-xl shadow transition active:scale-95 flex items-center gap-1 cursor-pointer">
+                        <i data-feather="copy" class="w-3.5 h-3.5"></i> 📋 Copiar Día
+                    </button>` : ''}
+
+                    ${hasCopiedData ? `
+                    <button onclick="window.pasteDayExercises()" title="Pegar ejercicios copiados" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black px-3 py-1.5 rounded-xl shadow transition active:scale-95 flex items-center gap-1 cursor-pointer">
+                        <i data-feather="clipboard" class="w-3.5 h-3.5"></i> 📥 Pegar Día
+                    </button>` : ''}
                 </div>
             </div>
+
+            ${hasCopiedData ? `
+            <div class="bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-2 px-3 text-[10px] text-emerald-300 flex items-center justify-between">
+                <span class="truncate">
+                    📋 <strong>Portapapeles activo:</strong> ${clipboard.exercises.length} ejercicios de <strong>${clipboard.sourceStudentName}</strong> (Sem ${clipboard.sourceWeek}, Día ${clipboard.sourceDay})
+                </span>
+                <button onclick="window.clearDayClipboard()" class="text-slate-400 hover:text-rose-400 ml-2 font-bold cursor-pointer">✖ Limpiar</button>
+            </div>` : ''}
         </div>
 
         <div class="space-y-3">
@@ -208,7 +240,7 @@ export function renderEjercicioView(student = {}) {
         </div>
 
         <!-- BOTÓN AGREGAR EJERCICIO DESTACADO AL PIE DEL MÓDULO -->
-        <div class="pt-2">
+        <div class="pt-2 flex flex-col gap-2">
             <button onclick="window.openAddExerciseModal(${nextExerciseNum})" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black py-3 rounded-2xl shadow-xl transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
                 <i data-feather="plus-circle" class="w-4 h-4"></i> + Agregar Ejercicio ${nextExerciseNum}
             </button>
@@ -257,21 +289,17 @@ function renderExerciseModalHTML() {
                             <label class="block text-[9px] font-bold text-slate-400 mb-1">N° Orden</label>
                             <input type="number" id="ex-modal-num-display" min="1" value="1" onchange="document.getElementById('ex-modal-num').value = this.value" class="w-full bg-slate-900 border border-amber-500/50 rounded-xl p-2 text-xs text-amber-400 font-black text-center focus:outline-none">
                         </div>
-
-                        <!-- 📱 CAMPO DE NOMBRE Y DESPLEGABLE TÁCTIL 100% RESPONSIVE MÓVIL -->
-                        <div class="col-span-2 space-y-1 relative" id="ex-name-container">
+                        <div class="col-span-2 space-y-1 relative">
                             <label class="block text-[9px] font-bold text-slate-400">Nombre del Ejercicio *</label>
-                            <div class="flex gap-1.5 items-center">
-                                <input type="text" id="ex-modal-name" required placeholder="Escribe o busca un ejercicio..." autocomplete="off" onfocus="window.showExerciseSuggestions()" oninput="window.filterExerciseSuggestions(this.value); window.autoSuggestVideoLink(this.value)" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2 text-xs text-white font-semibold focus:outline-none focus:border-amber-500">
-                                <button type="button" onclick="window.toggleExerciseSuggestions()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 p-2 rounded-xl border border-amber-500/40 text-xs font-bold shrink-0 flex items-center gap-1 cursor-pointer active:scale-95" title="Ver catálogo de ejercicios">
-                                    📋 <span class="text-[9px] font-black">Lista</span>
+                            <div class="flex gap-1">
+                                <input type="text" id="ex-modal-name" required placeholder="Escribe o busca el ejercicio..." oninput="window.filterExerciseSuggestions(this.value); window.autoSuggestVideoLink(this.value);" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2 text-xs text-white font-semibold focus:outline-none focus:border-amber-500">
+                                <button type="button" onclick="window.toggleExerciseSuggestions()" title="Ver lista completa" class="bg-slate-800 hover:bg-slate-700 text-amber-400 px-2.5 rounded-xl border border-slate-700 text-xs font-bold transition flex items-center justify-center shrink-0 cursor-pointer">
+                                    📋
                                 </button>
                             </div>
 
-                            <!-- DESPLEGABLE FLOTANTE TÁCTIL MÓVIL -->
-                            <div id="exercise-suggestions-container" class="hidden absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-amber-500/60 rounded-2xl shadow-2xl z-50 max-h-48 overflow-y-auto p-1.5 space-y-1 backdrop-blur-md">
-                                <!-- Se puebla dinámicamente -->
-                            </div>
+                            <!-- Menú flotante táctil mobile-friendly -->
+                            <div id="ex-modal-suggestions-box" class="hidden absolute top-full left-0 right-0 z-50 mt-1 bg-slate-900 border border-amber-500/50 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-slate-800"></div>
                         </div>
                     </div>
 
