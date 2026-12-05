@@ -105,7 +105,7 @@ export function renderEjercicioView(student = {}) {
                     <i data-feather="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
                     <div>
                         <span class="text-[9px] text-emerald-400 font-bold uppercase block">Carga Real Reportada por el Alumno:</span>
-                        <strong class="text-sm font-black text-white">\${cargaRealVal}</strong>
+                        <strong class="text-sm font-black text-white">${cargaRealVal}</strong>
                     </div>
                 </div>
                 <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase">
