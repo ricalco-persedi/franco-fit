@@ -77,12 +77,13 @@ export function renderStudentPwaView(student = {}, activeWeekParam = 1, activeDa
             <p class="text-xs font-semibold">Sin ejercicios programados o visibles para este día.</p>
         </div>`;
     } else {
+        // 🟢 MAPEO DE EJERCICIOS CON INSERCIÓN GARANTIZADA DE CARGA REAL
         exercisesHTML = visibleExercises.map(ex => {
             const baseCard = createExerciseCardHTML(ex, false);
             const realCarga = ex.cargaReal || '';
-            const exId = String(ex.id);
+            const exId = String(ex.id || '');
 
-            // Bloque interactivo para registrar Carga Real
+            // Bloque interactivo para que el alumno registre su carga
             const inputCargaHTML = `
             <div class="mt-3 pt-3 border-t border-slate-800/80 bg-slate-950/80 p-3 rounded-xl space-y-2">
                 <div class="flex justify-between items-center">
@@ -99,10 +100,16 @@ export function renderStudentPwaView(student = {}, activeWeekParam = 1, activeDa
                 </div>
             </div>`;
 
-            return baseCard.replace(`</div>
-</div>`, `${inputCargaHTML}</div>
-</div>`);
+            // Inserción segura dentro de la tarjeta antes del cierre del contenedor principal
+            const lastDivIdx = baseCard.lastIndexOf('</div>');
+            const targetIdx = baseCard.lastIndexOf('</div>', lastDivIdx - 1);
+            
+            if (targetIdx !== -1) {
+                return baseCard.slice(0, targetIdx) + inputCargaHTML + baseCard.slice(targetIdx);
+            }
+            return baseCard + inputCargaHTML;
         }).join('');
+
     }
 
     return `
