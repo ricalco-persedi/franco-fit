@@ -10,7 +10,8 @@ import {
     syncVideoBankToSupabase,
     fetchVideoBankFromSupabase,
     fetchExerciseNamesFromSupabase,
-    syncExerciseNameToSupabase
+    syncExerciseNameToSupabase,
+    updateStudentCargaByToken
 } from './services/supabase.js';
 
 import { renderFichaView } from './components/FichaView.js';
@@ -1874,5 +1875,31 @@ window.pasteDayExercises = async function() {
 window.clearDayClipboard = function() {
     window.dayClipboardBuffer = null;
     showToast("Portapapeles limpiado.");
+    renderApp();
+};
+
+// 🟢 REGISTRO DE CARGA REAL REALIZADO POR EL ALUMNO DESDE LA PWA (100% SUPABASE)
+window.updatePwaCargaReal = async function(token, week, day, exId, newCarga) {
+    if (!token || !exId) return;
+    showToast("Guardando tu carga real...");
+
+    const res = await updateStudentCargaByToken(token, week, day, exId, newCarga);
+    if (res?.error) {
+        showToast("Error guardando carga: " + res.error);
+        return;
+    }
+
+    showToast(`¡Carga registrada: ${newCarga}!`);
+
+    // Re-sincronizar datos locales en tiempo real
+    const updatedStudent = await fetchStudentByToken(token);
+    if (updatedStudent) {
+        const idx = studentsDatabase.findIndex(s => String(s.id) === String(updatedStudent.id));
+        if (idx !== -1) {
+            studentsDatabase[idx] = updatedStudent;
+        } else {
+            studentsDatabase.push(updatedStudent);
+        }
+    }
     renderApp();
 };

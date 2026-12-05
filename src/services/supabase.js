@@ -246,3 +246,27 @@ export async function fetchExerciseNamesFromSupabase() {
 
   return Array.from(namesSet).sort((a, b) => a.localeCompare(b));
 }
+
+// 🟢 ACTUALIZACIÓN SEGUURA DE CARGA REAL REALIZADA POR EL ALUMNO VÍA TOKEN
+export async function updateStudentCargaByToken(token, week, day, exerciseId, newCarga) {
+  if (!token || !exerciseId) return { error: 'Token o ID de ejercicio inválido' };
+
+  // 🛡️ Filtro estricto por Token: Solo recupera y modifica al alumno dueño del Token
+  const student = await fetchStudentByToken(token);
+  if (!student) return { error: 'Acceso no autorizado' };
+
+  if (!student.routine) student.routine = {};
+  if (!student.routine[week]) student.routine[week] = {};
+  if (!student.routine[week][day]) student.routine[week][day] = [];
+
+  const dayExercises = student.routine[week][day];
+  const ex = dayExercises.find(e => String(e.id) === String(exerciseId));
+
+  if (!ex) return { error: 'Ejercicio no encontrado' };
+
+  // Guardar la carga reportada por el alumno
+  ex.cargaReal = (newCarga || '').trim();
+
+  // Guardar directamente en Supabase
+  return await saveStudentDifferential(student);
+}

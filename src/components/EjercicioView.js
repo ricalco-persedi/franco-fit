@@ -97,6 +97,22 @@ export function renderEjercicioView(student = {}) {
 
             const isCustomRpe = rpeVal && rpeVal !== '-' && !rpePresets.includes(rpeVal);
 
+            const cargaRealVal = ex.cargaReal ? String(ex.cargaReal).trim() : '';
+
+            const badgeCargaRealHTML = cargaRealVal ? `
+            <div class="bg-emerald-950/80 border border-emerald-500/50 p-2.5 rounded-xl text-xs text-emerald-300 flex items-center justify-between shadow-md my-2">
+                <div class="flex items-center gap-2">
+                    <i data-feather="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                    <div>
+                        <span class="text-[9px] text-emerald-400 font-bold uppercase block">Carga Real Reportada por el Alumno:</span>
+                        <strong class="text-sm font-black text-white">\${cargaRealVal}</strong>
+                    </div>
+                </div>
+                <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase">
+                    ✨ Reportado
+                </span>
+            </div>` : '';
+
             return `
             <div class="bg-slate-900/90 rounded-2xl p-4 border border-amber-500/40 shadow-xl space-y-3">
                 <!-- CABECERA DE TARJETA -->
@@ -123,6 +139,9 @@ export function renderEjercicioView(student = {}) {
                     <span class="text-[9px] font-bold text-amber-400 uppercase block mb-0.5">Notas Técnicas:</span>
                     ${ex.notes}
                 </div>` : ''}
+
+                <!-- ✨ CARGA REAL REPORTADA POR EL ALUMNO -->
+                ${badgeCargaRealHTML}
 
                 <!-- PANEL DE EDICIÓN RÁPIDA IN-LINE DIRECTO EN TARJETA -->
                 <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-2.5">
